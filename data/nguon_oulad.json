@@ -1,0 +1,20 @@
+{
+  "dataset": "oulad",
+  "source": "https://archive.ics.uci.edu/static/public/349/open+university+learning+analytics+dataset.zip",
+  "doi": "https://doi.org/10.24432/C5KK69",
+  "license": "CC BY 4.0",
+  "source_sha256": "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4",
+  "module": "CCC",
+  "presentation": "2014J",
+  "observation_days": 126,
+  "registered_students": 2498,
+  "valid_final_exams": 1168,
+  "complete_early_scores_and_final_exam": 813,
+  "students_without_lms_clicks": 0,
+  "label_counts": {
+    "Giỏi": 257,
+    "Yếu": 238,
+    "Khá": 173,
+    "Trung bình": 145
+  }
+}

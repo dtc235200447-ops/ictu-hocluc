@@ -1,0 +1,81 @@
+﻿Model,Thuc_te,Du_doan,So_mau
+KNN,Giỏi,Giỏi,168
+KNN,Giỏi,Khá,26
+KNN,Giỏi,Trung bình,6
+KNN,Giỏi,Yếu,6
+KNN,Khá,Giỏi,76
+KNN,Khá,Khá,29
+KNN,Khá,Trung bình,18
+KNN,Khá,Yếu,15
+KNN,Trung bình,Giỏi,34
+KNN,Trung bình,Khá,32
+KNN,Trung bình,Trung bình,10
+KNN,Trung bình,Yếu,40
+KNN,Yếu,Giỏi,13
+KNN,Yếu,Khá,24
+KNN,Yếu,Trung bình,20
+KNN,Yếu,Yếu,133
+SVM,Giỏi,Giỏi,162
+SVM,Giỏi,Khá,34
+SVM,Giỏi,Trung bình,3
+SVM,Giỏi,Yếu,7
+SVM,Khá,Giỏi,63
+SVM,Khá,Khá,42
+SVM,Khá,Trung bình,13
+SVM,Khá,Yếu,20
+SVM,Trung bình,Giỏi,32
+SVM,Trung bình,Khá,37
+SVM,Trung bình,Trung bình,3
+SVM,Trung bình,Yếu,44
+SVM,Yếu,Giỏi,9
+SVM,Yếu,Khá,23
+SVM,Yếu,Trung bình,9
+SVM,Yếu,Yếu,149
+Decision Tree,Giỏi,Giỏi,142
+Decision Tree,Giỏi,Khá,34
+Decision Tree,Giỏi,Trung bình,14
+Decision Tree,Giỏi,Yếu,16
+Decision Tree,Khá,Giỏi,53
+Decision Tree,Khá,Khá,46
+Decision Tree,Khá,Trung bình,18
+Decision Tree,Khá,Yếu,21
+Decision Tree,Trung bình,Giỏi,24
+Decision Tree,Trung bình,Khá,41
+Decision Tree,Trung bình,Trung bình,10
+Decision Tree,Trung bình,Yếu,41
+Decision Tree,Yếu,Giỏi,14
+Decision Tree,Yếu,Khá,17
+Decision Tree,Yếu,Trung bình,24
+Decision Tree,Yếu,Yếu,135
+Random Forest,Giỏi,Giỏi,155
+Random Forest,Giỏi,Khá,32
+Random Forest,Giỏi,Trung bình,9
+Random Forest,Giỏi,Yếu,10
+Random Forest,Khá,Giỏi,53
+Random Forest,Khá,Khá,45
+Random Forest,Khá,Trung bình,18
+Random Forest,Khá,Yếu,22
+Random Forest,Trung bình,Giỏi,25
+Random Forest,Trung bình,Khá,35
+Random Forest,Trung bình,Trung bình,12
+Random Forest,Trung bình,Yếu,44
+Random Forest,Yếu,Giỏi,10
+Random Forest,Yếu,Khá,21
+Random Forest,Yếu,Trung bình,15
+Random Forest,Yếu,Yếu,144
+Naive Bayes,Giỏi,Giỏi,170
+Naive Bayes,Giỏi,Khá,26
+Naive Bayes,Giỏi,Trung bình,2
+Naive Bayes,Giỏi,Yếu,8
+Naive Bayes,Khá,Giỏi,73
+Naive Bayes,Khá,Khá,36
+Naive Bayes,Khá,Trung bình,13
+Naive Bayes,Khá,Yếu,16
+Naive Bayes,Trung bình,Giỏi,32
+Naive Bayes,Trung bình,Khá,36
+Naive Bayes,Trung bình,Trung bình,10
+Naive Bayes,Trung bình,Yếu,38
+Naive Bayes,Yếu,Giỏi,11
+Naive Bayes,Yếu,Khá,27
+Naive Bayes,Yếu,Trung bình,21
+Naive Bayes,Yếu,Yếu,131

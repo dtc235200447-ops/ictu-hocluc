@@ -2,11 +2,10 @@ import os
 import re
 import base64
 import streamlit as st
-import streamlit.components.v1 as components
 import pandas as pd
-import numpy as np
-import joblib
 import database as db
+from hocluc import LABELS, ROOT, classify_score
+from research_ui import show_research
 
 # Khởi tạo Database
 db.init_db()
@@ -36,7 +35,7 @@ def get_base64_image(image_path):
 
 # CSS tùy chỉnh giao diện Card trắng tinh 100%
 def inject_auth_css():
-    img_base64 = get_base64_image("ictu_bg.jpg")
+    img_base64 = get_base64_image(ROOT / "ictu_bg.jpg")
     
     if img_base64:
         bg_css = f"""
@@ -251,7 +250,7 @@ def show_auth_page():
             <div class="slogan-box">
                 <div class="slogan-script">Học tập tốt<br>– Tương lai sáng</div>
                 <div class="slogan-desc">
-                    Hệ thống phân loại xếp loại học lực sinh viên chuẩn quy chế ICTU.
+                    Tra cứu điểm học phần và thực nghiệm mô hình dự báo học lực.
                 </div>
             </div>
         """, unsafe_allow_html=True)
@@ -277,7 +276,7 @@ def show_auth_page():
                     st.markdown("<div style='text-align: right; font-size: 13.5px; padding-top: 8px;'><a href='#' style='color: #3447b8; font-weight: 600; text-decoration: none;'>Quên mật khẩu?</a></div>", unsafe_allow_html=True)
 
                 st.write("")
-                if st.button("⇥  Đăng nhập", type="primary", use_container_width=True):
+                if st.button("⇥  Đăng nhập", type="primary", width="stretch"):
                     if not username or not password:
                         st.warning("Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu!")
                     else:
@@ -302,7 +301,7 @@ def show_auth_page():
                     </div>
                 """, unsafe_allow_html=True)
                 
-                if st.button("👤+  Đăng ký tài khoản", type="secondary", use_container_width=True):
+                if st.button("👤+  Đăng ký tài khoản", type="secondary", width="stretch"):
                     st.session_state.auth_mode = "register"
                     st.rerun()
 
@@ -326,7 +325,7 @@ def show_auth_page():
                 faculty = st.selectbox("Khoa", faculties, label_visibility="collapsed")
 
                 st.write("")
-                if st.button("👤+  Đăng ký", type="primary", use_container_width=True):
+                if st.button("👤+  Đăng ký", type="primary", width="stretch"):
                     mssv_clean = mssv.strip().upper()
                     email_clean = email.strip()
                     
@@ -348,13 +347,13 @@ def show_auth_page():
                             st.error(msg)
 
                 st.write("")
-                if st.button("←  Quay lại đăng nhập", type="secondary", use_container_width=True):
+                if st.button("←  Quay lại đăng nhập", type="secondary", width="stretch"):
                     st.session_state.auth_mode = "login"
                     st.rerun()
 
     st.markdown("""
         <div class="custom-footer">
-            <div>📊 Ứng dụng hỗ trợ phân tích và phân loại học lực sinh viên một cách chính xác, hiệu quả</div>
+            <div>📊 Ứng dụng thực nghiệm phân tích và phân loại học lực sinh viên</div>
             <div>🎓 Vì một môi trường giáo dục thông minh</div>
         </div>
     """, unsafe_allow_html=True)
@@ -362,14 +361,12 @@ def show_auth_page():
 # ==========================================
 # MÀN HÌNH 2: HỆ THỐNG QUẢN LÝ & PHÂN TÍCH HỌC LỰC ICTU
 # ==========================================
-@st.cache_resource
-def load_assets():
-    model = joblib.load('models/best_model.pkl')
-    scaler = joblib.load('models/scaler.pkl')
-    return model, scaler
+def calculate_course_score(tdl, tbtn1, tbkt, thi):
+    return round(tdl * 0.05 + tbtn1 * 0.15 + tbkt * 0.30 + thi * 0.50, 2)
+
 
 def calculate_ictu_grades(tdl, tbtn1, tbkt, thi):
-    diem_10 = round(tdl * 0.05 + tbtn1 * 0.15 + tbkt * 0.30 + thi * 0.50, 2)
+    diem_10 = calculate_course_score(tdl, tbtn1, tbkt, thi)
     if diem_10 >= 8.5:
         diem_4, diem_chu = 4.0, 'A'
     elif diem_10 >= 7.0:
@@ -396,7 +393,7 @@ def classify_gpa_ictu(gpa):
 
 def show_main_dashboard():
     user = st.session_state.user_info
-    
+
     # Thanh tiêu đề & Đăng xuất
     head_col1, head_col2 = st.columns([4.2, 1])
     with head_col1:
@@ -404,7 +401,7 @@ def show_main_dashboard():
         st.caption(f"Sinh viên: **{user['full_name']}** | MSSV: **{user['mssv']}** | **{user['faculty']}**")
     with head_col2:
         st.write("")
-        if st.button("🚪 Đăng xuất", use_container_width=True):
+        if st.button("🚪 Đăng xuất", width="stretch"):
             st.session_state.logged_in = False
             st.session_state.user_info = None
             st.rerun()
@@ -421,283 +418,271 @@ def show_main_dashboard():
 
     st.markdown("---")
 
-    try:
-        model, scaler = load_assets()
-        tab1, tab2, tab3, tab4, tab5 = st.tabs([
-            "📝 Phân Loại Môn học",
-            "🎯 Mô phỏng Điểm thi Mục tiêu",
-            "📁 Phân loại Hàng loạt (Lớp học)",
-            "🗂️ Lịch Sử & Nâng hạng GPA",
-            "💬 Trợ Lý Sinh Viên ICTU"
-        ])
+    research_tab, tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        "Học máy",
+        "📝 Phân loại môn học",
+        "🎯 Mô phỏng Điểm thi Mục tiêu",
+        "📁 Phân loại Hàng loạt (Lớp học)",
+        "🗂️ Lịch Sử & Nâng hạng GPA",
+        "💬 Trợ Lý Sinh Viên ICTU"
+    ])
 
-        # ==============================================================
-        # TAB 1: DỰ ĐOÁN & BIỂU ĐỒ SO SÁNH ĐIỂM THÀNH PHẦN
-        # ==============================================================
-        with tab1:
-            st.subheader("Bảng nhập thông tin & điểm thành phần môn học")
-            
-            info_c1, info_c2 = st.columns([3, 1])
-            with info_c1:
-                subject_name = st.text_input("Tên học phần", placeholder="Ví dụ: Khai phá dữ liệu, Lập trình Python...")
-            with info_c2:
-                credits = st.number_input("Số tín chỉ", min_value=1, max_value=10, value=3, step=1)
+    with research_tab:
+        show_research()
 
-            col1, col2 = st.columns(2)
-            with col1:
-                tdl = st.number_input("Điểm TDL (Ý thức / Chuyên cần - 5%)", 0.0, 10.0, 8.5, step=0.5)
-                tbtn1 = st.number_input("Điểm TBTN1 (KT Thường xuyên - 15%)", 0.0, 10.0, 7.5, step=0.5)
-            with col2:
-                tbkt = st.number_input("Điểm TBKT (KT Kỹ năng - 30%)", 0.0, 10.0, 8.0, step=0.5)
-                thi = st.number_input("Điểm THI (Thi Kết thúc HP - 50%)", 0.0, 10.0, 7.0, step=0.5)
+    # ==============================================================
+    # TAB 1: XẾP LOẠI & BIỂU ĐỒ SO SÁNH ĐIỂM THÀNH PHẦN
+    # ==============================================================
+    with tab1:
+        st.subheader("Bảng nhập thông tin & điểm thành phần môn học")
 
-            save_to_db = st.checkbox("💾 Tự động lưu kết quả này vào cơ sở dữ liệu cá nhân", value=True)
+        info_c1, info_c2 = st.columns([3, 1])
+        with info_c1:
+            subject_name = st.text_input("Tên học phần", placeholder="Ví dụ: Khai phá dữ liệu, Lập trình Python...")
+        with info_c2:
+            credits = st.number_input("Số tín chỉ", min_value=1, max_value=10, value=3, step=1)
 
-            if st.button("🔍 Dự đoán & Phân tích Học lực", type="primary", use_container_width=True):
-                diem_10, diem_4, diem_chu = calculate_ictu_grades(tdl, tbtn1, tbkt, thi)
-                input_data = np.array([[tdl, tbtn1, tbkt, thi]])
-                input_scaled = scaler.transform(input_data)
-                pred_idx = model.predict(input_scaled)[0]
-                
-                class_names = ['Yếu', 'Trung bình', 'Khá', 'Giỏi', 'Xuất sắc']
-                prediction = class_names[pred_idx]
-                icons = {'Xuất sắc': '🌟', 'Giỏi': '🟢', 'Khá': '🔵', 'Trung bình': '🟡', 'Yếu': '🔴'}
+        col1, col2 = st.columns(2)
+        with col1:
+            tdl = st.number_input("Điểm TDL (Ý thức / Chuyên cần - 5%)", 0.0, 10.0, 8.5, step=0.5)
+            tbtn1 = st.number_input("Điểm TBTN1 (KT Thường xuyên - 15%)", 0.0, 10.0, 7.5, step=0.5)
+        with col2:
+            tbkt = st.number_input("Điểm TBKT (KT Kỹ năng - 30%)", 0.0, 10.0, 8.0, step=0.5)
+            thi = st.number_input("Điểm THI (Thi Kết thúc HP - 50%)", 0.0, 10.0, 7.0, step=0.5)
 
-                if save_to_db:
-                    subj_to_save = subject_name if subject_name.strip() else "Học phần chưa đặt tên"
-                    db.save_academic_record(
-                        user['mssv'], subj_to_save, credits, tdl, tbtn1, tbkt, thi,
-                        diem_10, diem_4, diem_chu, prediction
-                    )
+        save_to_db = st.checkbox("💾 Tự động lưu kết quả này vào cơ sở dữ liệu cá nhân", value=True)
 
-                st.markdown("---")
-                m1, m2, m3 = st.columns(3)
-                m1.metric("Điểm Học Phần (Hệ 10)", f"{diem_10}")
-                m2.metric("Điểm Chữ", diem_chu)
-                m3.metric("Điểm Quy Đổi (Hệ 4)", f"{diem_4}")
+        if st.button("🔍 Tính điểm và xếp loại môn học", type="primary", width="stretch"):
+            diem_10, diem_4, diem_chu = calculate_ictu_grades(tdl, tbtn1, tbkt, thi)
+            prediction = classify_score(diem_10)
+            icons = {'Giỏi': '🟢', 'Khá': '🔵', 'Trung bình': '🟡', 'Yếu': '🔴'}
 
-                st.success(f"### Kết quả Xếp loại: {icons.get(prediction, '')} **{prediction}**")
-
-                # Biểu đồ trực quan so sánh điểm thành phần với chuẩn Giỏi (8.0)
-                st.markdown("#### 📊 Biểu đồ phân tích cấu trúc điểm thành phần")
-                chart_df = pd.DataFrame({
-                    "Điểm của bạn": [tdl, tbtn1, tbkt, thi],
-                    "Mức chuẩn Giỏi (8.0)": [8.0, 8.0, 8.0, 8.0]
-                }, index=["1. TDL (5%)", "2. TBTN1 (15%)", "3. TBKT (30%)", "4. THI (50%)"])
-                st.bar_chart(chart_df)
-
-                # Nhận xét điểm yếu cần khắc phục
-                scores_map = {"TDL (Chuyên cần)": tdl, "TBTN1 (Thường xuyên)": tbtn1, "TBKT (Kỹ năng)": tbkt, "THI (Cuối kỳ)": thi}
-                lowest_comp = min(scores_map, key=scores_map.get)
-                if scores_map[lowest_comp] < 7.0:
-                    st.info(f"💡 **Gợi ý cải thiện:** Thành phần thấp nhất của bạn ở môn này là **{lowest_comp}** ({scores_map[lowest_comp]} điểm). Cải thiện cột điểm này ở các môn sau sẽ giúp nâng rõ rệt điểm tổng kết.")
-
-        # ==============================================================
-        # TAB 2: CÔNG CỤ MÔ PHỎNG ĐIỂM THI MỤC TIÊU ("WHAT-IF")
-        # ==============================================================
-        with tab2:
-            st.subheader("🎯 Tính điểm thi kết thúc học phần cần đạt")
-            st.caption("Nhập 3 cột điểm quá trình bạn đã có để biết kỳ thi cuối kỳ cần đạt tối thiểu bao nhiêu điểm.")
-
-            sim_c1, sim_c2, sim_c3 = st.columns(3)
-            with sim_c1:
-                sim_tdl = st.number_input("Điểm TDL hiện có (5%)", 0.0, 10.0, 9.0, step=0.5, key="sim_tdl")
-            with sim_c2:
-                sim_tbtn1 = st.number_input("Điểm TBTN1 hiện có (15%)", 0.0, 10.0, 8.0, step=0.5, key="sim_tbtn1")
-            with sim_c3:
-                sim_tbkt = st.number_input("Điểm TBKT hiện có (30%)", 0.0, 10.0, 7.5, step=0.5, key="sim_tbkt")
-
-            diem_qt = round(sim_tdl * 0.05 + sim_tbtn1 * 0.15 + sim_tbkt * 0.30, 2)
-            st.info(f"📌 Điểm tích lũy quá trình (50% trọng số) hiện tại của bạn là: **{diem_qt} / 5.00 điểm**")
-
-            targets = [
-                ("Qua môn (Điểm D - 4.0)", 4.0),
-                ("Mức Trung bình (Điểm C - 5.5)", 5.5),
-                ("Mức Khá (Điểm B - 7.0)", 7.0),
-                ("Mức Giỏi (Điểm A - 8.5)", 8.5)
-            ]
-
-            t_cols = st.columns(4)
-            for idx, (label, target_score) in enumerate(targets):
-                needed_thi = round((target_score - diem_qt) / 0.5, 2)
-                with t_cols[idx]:
-                    if needed_thi <= 0:
-                        st.metric(label, "0.0 điểm", "Đã chắc chắn đạt")
-                    elif needed_thi <= 10.0:
-                        st.metric(label, f"{needed_thi} điểm", f"Cần tối thiểu {needed_thi}")
-                    else:
-                        st.metric(label, "Không khả thi", f"Vượt thang 10 ({needed_thi})", delta_color="inverse")
-
-        # ==============================================================
-        # TAB 3: PHÂN LOẠI HÀNG LOẠT & THỐNG KÊ KPI LỚP HỌC
-        # ==============================================================
-        with tab3:
-            st.subheader("Tải lên danh sách điểm lớp học (Excel / CSV)")
-            uploaded_file = st.file_uploader("Chọn file chứa các cột: TDL, TBTN1, TBKT, THI", type=["csv", "xlsx"])
-
-            if uploaded_file is not None:
-                try:
-                    if uploaded_file.name.endswith('.csv'):
-                        input_df = pd.read_csv(uploaded_file)
-                    else:
-                        input_df = pd.read_excel(uploaded_file)
-
-                    req_cols = ['TDL', 'TBTN1', 'TBKT', 'THI']
-                    if all(col in input_df.columns for col in req_cols):
-                        X_batch = input_df[req_cols]
-                        X_batch_scaled = scaler.transform(X_batch)
-                        preds = model.predict(X_batch_scaled)
-
-                        class_names = ['Yếu', 'Trung bình', 'Khá', 'Giỏi', 'Xuất sắc']
-                        input_df['DiemTongKet_10'] = (
-                            input_df['TDL'] * 0.05 + input_df['TBTN1'] * 0.15 +
-                            input_df['TBKT'] * 0.30 + input_df['THI'] * 0.50
-                        ).round(2)
-                        input_df['XepLoai'] = [class_names[i] for i in preds]
-
-                        # 4 Thẻ KPI Tổng quan lớp học
-                        total_sv = len(input_df)
-                        avg_class = round(input_df['DiemTongKet_10'].mean(), 2)
-                        passed_sv = len(input_df[input_df['DiemTongKet_10'] >= 4.0])
-                        pass_rate = round((passed_sv / total_sv) * 100, 1) if total_sv > 0 else 0
-                        weak_sv = len(input_df[input_df['XepLoai'] == 'Yếu'])
-
-                        k1, k2, k3, k4 = st.columns(4)
-                        k1.metric("Sĩ số lớp học", f"{total_sv} SV")
-                        k2.metric("Điểm TB Cả lớp", f"{avg_class} / 10")
-                        k3.metric("Tỷ lệ Đạt (>= 4.0)", f"{pass_rate}%")
-                        k4.metric("Nhóm nguy cơ (Yếu)", f"{weak_sv} SV", delta_color="inverse")
-
-                        st.markdown("---")
-                        c_chart, c_table = st.columns([1.2, 2])
-                        with c_chart:
-                            st.write("**Phân bố xếp loại cả lớp:**")
-                            dist_counts = input_df['XepLoai'].value_counts().reindex(class_names, fill_value=0)
-                            st.bar_chart(dist_counts)
-                        with c_table:
-                            st.write("**Chi tiết kết quả từng sinh viên:**")
-                            st.dataframe(input_df, use_container_width=True, height=320)
-
-                        csv = input_df.to_csv(index=False).encode('utf-8-sig')
-                        st.download_button("📥 Tải về file kết quả lớp học (CSV)", data=csv, file_name="Ket_Qua_Xep_Loai_Lop_ICTU.csv", mime="text/csv")
-                    else:
-                        st.error("⚠️ File tải lên thiếu các cột bắt buộc: TDL, TBTN1, TBKT, THI")
-                except Exception as ex:
-                    st.error(f"⚠️ Lỗi đọc file: {ex}")
-
-        # ==============================================================
-        # TAB 4: LỊCH SỬ, BIỂU ĐỒ GPA & MÔ PHỎNG HỌC CẢI THIỆN
-        # ==============================================================
-        with tab4:
-            st.subheader(f"Hồ sơ học tập tích lũy của {user['full_name']} ({user['mssv']})")
-            records = db.get_records_by_mssv(user['mssv'])
-
-            if records:
-                columns = [
-                    "ID", "Tên học phần", "Số TC", "TDL", "TBTN1", "TBKT", "THI",
-                    "Điểm Hệ 10", "Điểm Hệ 4", "Điểm Chữ", "Xếp Loại", "Thời gian lưu"
-                ]
-                df_records = pd.DataFrame(records, columns=columns)
-
-                passed_df = df_records[df_records["Điểm Hệ 4"] > 0]
-                total_credits = int(passed_df["Số TC"].sum())
-                total_points = (passed_df["Điểm Hệ 4"] * passed_df["Số TC"]).sum()
-                gpa_tich_luy = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
-                xep_loai_toan_khoa = classify_gpa_ictu(gpa_tich_luy)
-
-                g1, g2, g3 = st.columns(3)
-                g1.metric("Tổng tín chỉ tích lũy (Đạt)", f"{total_credits} TC")
-                g2.metric("Điểm Trung Bình Tích Lũy (GPA)", f"{gpa_tich_luy:.2f} / 4.00")
-                g3.metric("Xếp Loại Học Lực Tích Lũy", xep_loai_toan_khoa)
-
-                # Biểu đồ phổ điểm chữ và xu hướng điểm số
-                st.markdown("---")
-                ch1, ch2 = st.columns(2)
-                with ch1:
-                    st.write("**Phổ điểm chữ (A, B, C, D, F):**")
-                    grade_counts = df_records["Điểm Chữ"].value_counts().reindex(['A', 'B', 'C', 'D', 'F'], fill_value=0)
-                    st.bar_chart(grade_counts)
-                with ch2:
-                    st.write("**Biểu đồ biến động điểm Hệ 10 qua các môn:**")
-                    trend_df = df_records.iloc[::-1].set_index("Tên học phần")[["Điểm Hệ 10"]]
-                    st.line_chart(trend_df)
-
-                # Bộ mô phỏng nâng hạng GPA khi học cải thiện
-                with st.expander("🚀 Mô phỏng nâng hạng GPA nếu đăng ký học cải thiện"):
-                    improvable = [r for r in records if r[8] < 4.0]
-                    if improvable:
-                        imp_options = {f"{r[1]} ({r[2]} TC - Hiện tại: {r[9]} / {r[8]})": r for r in improvable}
-                        sel_imp_label = st.selectbox("Chọn học phần muốn học cải thiện:", list(imp_options.keys()))
-                        sel_subj = imp_options[sel_imp_label]
-                        
-                        new_grade_map = {"B (3.0)": 3.0, "A (4.0)": 4.0}
-                        target_new_label = st.radio("Mục tiêu điểm mới sau khi học cải thiện:", list(new_grade_map.keys()), horizontal=True)
-                        new_score_4 = new_grade_map[target_new_label]
-                        
-                        if new_score_4 > sel_subj[8]:
-                            # Nếu môn cũ bị F (0.0) thì được cộng thêm cả tín chỉ và điểm; nếu D/C/B thì thay thế điểm cũ
-                            if sel_subj[8] == 0.0:
-                                sim_credits = total_credits + sel_subj[2]
-                                sim_points = total_points + (new_score_4 * sel_subj[2])
-                            else:
-                                sim_credits = total_credits
-                                sim_points = total_points - (sel_subj[8] * sel_subj[2]) + (new_score_4 * sel_subj[2])
-                            
-                            new_gpa = round(sim_points / sim_credits, 2)
-                            diff_gpa = round(new_gpa - gpa_tich_luy, 2)
-                            st.success(f"📈 GPA tích lũy dự kiến sẽ tăng từ **{gpa_tich_luy:.2f}** lên **{new_gpa:.2f}** (+{diff_gpa:.2f}) — Xếp loại mới: **{classify_gpa_ictu(new_gpa)}**")
-                        else:
-                            st.warning("Vui lòng chọn mức điểm mục tiêu cao hơn điểm hiện tại của học phần.")
-                    else:
-                        st.success("Tất cả các học phần của bạn đều đã đạt điểm A tối đa!")
-
-                st.markdown("---")
-                st.write("**Danh sách chi tiết các học phần đã lưu:**")
-                st.dataframe(df_records.drop(columns=["ID"]), use_container_width=True)
-
-                act_c1, act_c2 = st.columns([2, 2])
-                with act_c1:
-                    export_csv = df_records.drop(columns=["ID"]).to_csv(index=False).encode('utf-8-sig')
-                    st.download_button(
-                        "📥 Xuất Bảng Điểm Cá Nhân (CSV)",
-                        data=export_csv,
-                        file_name=f"Bang_Diem_{user['mssv']}.csv",
-                        mime="text/csv",
-                        use_container_width=True
-                    )
-                with act_c2:
-                    record_options = {f"#{r[0]} - {r[1]} ({r[7]} điểm)": r[0] for r in records}
-                    selected_to_del = st.selectbox("Chọn bản ghi muốn xóa", list(record_options.keys()), label_visibility="collapsed")
-                    if st.button("🗑️ Xóa bản ghi đã chọn", use_container_width=True):
-                        db.delete_record(record_options[selected_to_del])
-                        st.rerun()
-            else:
-                st.info("Chưa có dữ liệu điểm nào được lưu cho tài khoản này. Hãy thực hiện dự đoán ở tab đầu tiên để lưu lịch sử!")
-
-        # ==============================================================
-        # TAB 5: CỔNG TRỢ LÝ SINH VIÊN ICTU (iBot)
-        # ==============================================================
-        with tab5:
-            head_bot1, head_bot2 = st.columns([3.5, 1.5])
-            with head_bot1:
-                st.subheader("💬 Cổng Tư Vấn & Hỗ Trợ Sinh Viên ICTU")
-                st.caption("Kết nối trực tiếp với hệ thống hỗ trợ thông tin đào tạo của Nhà trường.")
-            with head_bot2:
-                st.write("")
-                st.link_button(
-                    "↗️ BOT CHAT",
-                    url="https://ibot.ictu.edu.vn/",
-                    use_container_width=True
+            if save_to_db:
+                subj_to_save = subject_name if subject_name.strip() else "Học phần chưa đặt tên"
+                db.save_academic_record(
+                    user['mssv'], subj_to_save, credits, tdl, tbtn1, tbkt, thi,
+                    diem_10, diem_4, diem_chu, prediction
                 )
 
-            components.iframe(
-                "https://ibot.ictu.edu.vn/",
-                height=650,
-                scrolling=True
+            st.markdown("---")
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Điểm Học Phần (Hệ 10)", f"{diem_10}")
+            m2.metric("Điểm Chữ", diem_chu)
+            m3.metric("Điểm Quy Đổi (Hệ 4)", f"{diem_4}")
+
+            st.success(f"### Kết quả Xếp loại: {icons.get(prediction, '')} **{prediction}**")
+
+            # Biểu đồ trực quan so sánh điểm thành phần với mốc tham khảo
+            st.markdown("#### 📊 Biểu đồ phân tích cấu trúc điểm thành phần")
+            chart_df = pd.DataFrame({
+                "Điểm của bạn": [tdl, tbtn1, tbkt, thi],
+                "Mốc tham khảo (8.5)": [8.5, 8.5, 8.5, 8.5]
+            }, index=["1. TDL (5%)", "2. TBTN1 (15%)", "3. TBKT (30%)", "4. THI (50%)"])
+            st.bar_chart(chart_df)
+
+            # Nhận xét điểm yếu cần khắc phục
+            scores_map = {"TDL (Chuyên cần)": tdl, "TBTN1 (Thường xuyên)": tbtn1, "TBKT (Kỹ năng)": tbkt, "THI (Cuối kỳ)": thi}
+            lowest_comp = min(scores_map, key=scores_map.get)
+            if scores_map[lowest_comp] < 7.0:
+                st.info(f"💡 **Gợi ý cải thiện:** Thành phần thấp nhất của bạn ở môn này là **{lowest_comp}** ({scores_map[lowest_comp]} điểm). Cải thiện cột điểm này ở các môn sau sẽ giúp nâng rõ rệt điểm tổng kết.")
+
+    # ==============================================================
+    # TAB 2: CÔNG CỤ MÔ PHỎNG ĐIỂM THI MỤC TIÊU ("WHAT-IF")
+    # ==============================================================
+    with tab2:
+        st.subheader("🎯 Tính điểm thi kết thúc học phần cần đạt")
+        st.caption("Nhập 3 cột điểm quá trình bạn đã có để biết kỳ thi cuối kỳ cần đạt tối thiểu bao nhiêu điểm.")
+
+        sim_c1, sim_c2, sim_c3 = st.columns(3)
+        with sim_c1:
+            sim_tdl = st.number_input("Điểm TDL hiện có (5%)", 0.0, 10.0, 9.0, step=0.5, key="sim_tdl")
+        with sim_c2:
+            sim_tbtn1 = st.number_input("Điểm TBTN1 hiện có (15%)", 0.0, 10.0, 8.0, step=0.5, key="sim_tbtn1")
+        with sim_c3:
+            sim_tbkt = st.number_input("Điểm TBKT hiện có (30%)", 0.0, 10.0, 7.5, step=0.5, key="sim_tbkt")
+
+        diem_qt = round(sim_tdl * 0.05 + sim_tbtn1 * 0.15 + sim_tbkt * 0.30, 2)
+        st.info(f"📌 Điểm tích lũy quá trình (50% trọng số) hiện tại của bạn là: **{diem_qt} / 5.00 điểm**")
+
+        targets = [
+            ("Qua môn (Điểm D - 4.0)", 4.0),
+            ("Mức Trung bình (Điểm C - 5.5)", 5.5),
+            ("Mức Khá (Điểm B - 7.0)", 7.0),
+            ("Mức Giỏi (Điểm A - 8.5)", 8.5)
+        ]
+
+        t_cols = st.columns(4)
+        for idx, (label, target_score) in enumerate(targets):
+            needed_thi = round((target_score - diem_qt) / 0.5, 2)
+            with t_cols[idx]:
+                if needed_thi <= 0:
+                    st.metric(label, "0.0 điểm", "Đã chắc chắn đạt")
+                elif needed_thi <= 10.0:
+                    st.metric(label, f"{needed_thi} điểm", f"Cần tối thiểu {needed_thi}")
+                else:
+                    st.metric(label, "Không khả thi", f"Vượt thang 10 ({needed_thi})", delta_color="inverse")
+
+    # ==============================================================
+    # TAB 3: PHÂN LOẠI HÀNG LOẠT & THỐNG KÊ KPI LỚP HỌC
+    # ==============================================================
+    with tab3:
+        st.subheader("Tải lên danh sách điểm lớp học (Excel / CSV)")
+        uploaded_file = st.file_uploader("Chọn file chứa các cột: TDL, TBTN1, TBKT, THI", type=["csv", "xlsx"])
+
+        if uploaded_file is not None:
+            try:
+                if uploaded_file.name.endswith('.csv'):
+                    input_df = pd.read_csv(uploaded_file)
+                else:
+                    input_df = pd.read_excel(uploaded_file)
+
+                req_cols = ['TDL', 'TBTN1', 'TBKT', 'THI']
+                if all(col in input_df.columns for col in req_cols):
+                    scores = input_df[req_cols].apply(pd.to_numeric, errors='coerce')
+                    if scores.empty or not scores.apply(lambda col: col.between(0, 10)).all().all():
+                        raise ValueError("Cần ít nhất một dòng có đủ điểm hợp lệ trong khoảng 0–10, và tất cả các dòng phải hợp lệ.")
+                    input_df['DiemTongKet_10'] = [
+                        calculate_course_score(*row) for row in scores.itertuples(index=False, name=None)
+                    ]
+                    input_df['XepLoai'] = input_df['DiemTongKet_10'].map(classify_score)
+
+                    # 4 Thẻ KPI Tổng quan lớp học
+                    total_sv = len(input_df)
+                    avg_class = round(input_df['DiemTongKet_10'].mean(), 2)
+                    passed_sv = len(input_df[input_df['DiemTongKet_10'] >= 4.0])
+                    pass_rate = round((passed_sv / total_sv) * 100, 1)
+                    weak_sv = len(input_df[input_df['XepLoai'] == 'Yếu'])
+
+                    k1, k2, k3, k4 = st.columns(4)
+                    k1.metric("Sĩ số lớp học", f"{total_sv} SV")
+                    k2.metric("Điểm TB Cả lớp", f"{avg_class} / 10")
+                    k3.metric("Tỷ lệ Đạt (>= 4.0)", f"{pass_rate}%")
+                    k4.metric("Nhóm nguy cơ (Yếu)", f"{weak_sv} SV", delta_color="inverse")
+
+                    st.markdown("---")
+                    c_chart, c_table = st.columns([1.2, 2])
+                    with c_chart:
+                        st.write("**Phân bố xếp loại cả lớp:**")
+                        dist_counts = input_df['XepLoai'].value_counts().reindex(LABELS, fill_value=0)
+                        st.bar_chart(dist_counts)
+                    with c_table:
+                        st.write("**Chi tiết kết quả từng sinh viên:**")
+                        st.dataframe(input_df, width="stretch", height=320)
+
+                    csv = input_df.to_csv(index=False).encode('utf-8-sig')
+                    st.download_button("📥 Tải về file kết quả lớp học (CSV)", data=csv, file_name="Ket_Qua_Xep_Loai_Lop_ICTU.csv", mime="text/csv")
+                else:
+                    st.error("⚠️ File tải lên thiếu các cột bắt buộc: TDL, TBTN1, TBKT, THI")
+            except Exception as ex:
+                st.error(f"⚠️ Lỗi đọc file: {ex}")
+
+    # ==============================================================
+    # TAB 4: LỊCH SỬ, BIỂU ĐỒ GPA & MÔ PHỎNG HỌC CẢI THIỆN
+    # ==============================================================
+    with tab4:
+        st.subheader(f"Hồ sơ học tập tích lũy của {user['full_name']} ({user['mssv']})")
+        records = db.get_records_by_mssv(user['mssv'])
+
+        if records:
+            columns = [
+                "ID", "Tên học phần", "Số TC", "TDL", "TBTN1", "TBKT", "THI",
+                "Điểm Hệ 10", "Điểm Hệ 4", "Điểm Chữ", "Xếp Loại", "Thời gian lưu"
+            ]
+            df_records = pd.DataFrame(records, columns=columns)
+
+            passed_df = df_records[df_records["Điểm Hệ 4"] > 0]
+            total_credits = int(passed_df["Số TC"].sum())
+            total_points = (passed_df["Điểm Hệ 4"] * passed_df["Số TC"]).sum()
+            gpa_tich_luy = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
+            xep_loai_toan_khoa = classify_gpa_ictu(gpa_tich_luy)
+
+            g1, g2, g3 = st.columns(3)
+            g1.metric("Tổng tín chỉ tích lũy (Đạt)", f"{total_credits} TC")
+            g2.metric("Điểm Trung Bình Tích Lũy (GPA)", f"{gpa_tich_luy:.2f} / 4.00")
+            g3.metric("Xếp Loại Học Lực Tích Lũy", xep_loai_toan_khoa)
+
+            # Biểu đồ phổ điểm chữ và xu hướng điểm số
+            st.markdown("---")
+            ch1, ch2 = st.columns(2)
+            with ch1:
+                st.write("**Phổ điểm chữ (A, B, C, D, F):**")
+                grade_counts = df_records["Điểm Chữ"].value_counts().reindex(['A', 'B', 'C', 'D', 'F'], fill_value=0)
+                st.bar_chart(grade_counts)
+            with ch2:
+                st.write("**Biểu đồ biến động điểm Hệ 10 qua các môn:**")
+                trend_df = df_records.iloc[::-1].set_index("Tên học phần")[["Điểm Hệ 10"]]
+                st.line_chart(trend_df)
+
+            # Bộ mô phỏng nâng hạng GPA khi học cải thiện
+            with st.expander("🚀 Mô phỏng nâng hạng GPA nếu đăng ký học cải thiện"):
+                improvable = [r for r in records if r[8] < 4.0]
+                if improvable:
+                    imp_options = {f"{r[1]} ({r[2]} TC - Hiện tại: {r[9]} / {r[8]})": r for r in improvable}
+                    sel_imp_label = st.selectbox("Chọn học phần muốn học cải thiện:", list(imp_options.keys()))
+                    sel_subj = imp_options[sel_imp_label]
+
+                    new_grade_map = {"B (3.0)": 3.0, "A (4.0)": 4.0}
+                    target_new_label = st.radio("Mục tiêu điểm mới sau khi học cải thiện:", list(new_grade_map.keys()), horizontal=True)
+                    new_score_4 = new_grade_map[target_new_label]
+
+                    if new_score_4 > sel_subj[8]:
+                        # Nếu môn cũ bị F (0.0) thì được cộng thêm cả tín chỉ và điểm; nếu D/C/B thì thay thế điểm cũ
+                        if sel_subj[8] == 0.0:
+                            sim_credits = total_credits + sel_subj[2]
+                            sim_points = total_points + (new_score_4 * sel_subj[2])
+                        else:
+                            sim_credits = total_credits
+                            sim_points = total_points - (sel_subj[8] * sel_subj[2]) + (new_score_4 * sel_subj[2])
+
+                        new_gpa = round(sim_points / sim_credits, 2)
+                        diff_gpa = round(new_gpa - gpa_tich_luy, 2)
+                        st.success(f"📈 GPA tích lũy dự kiến sẽ tăng từ **{gpa_tich_luy:.2f}** lên **{new_gpa:.2f}** (+{diff_gpa:.2f}) — Xếp loại mới: **{classify_gpa_ictu(new_gpa)}**")
+                    else:
+                        st.warning("Vui lòng chọn mức điểm mục tiêu cao hơn điểm hiện tại của học phần.")
+                else:
+                    st.success("Tất cả các học phần của bạn đều đã đạt điểm A tối đa!")
+
+            st.markdown("---")
+            st.write("**Danh sách chi tiết các học phần đã lưu:**")
+            st.dataframe(df_records.drop(columns=["ID"]), width="stretch")
+
+            act_c1, act_c2 = st.columns([2, 2])
+            with act_c1:
+                export_csv = df_records.drop(columns=["ID"]).to_csv(index=False).encode('utf-8-sig')
+                st.download_button(
+                    "📥 Xuất Bảng Điểm Cá Nhân (CSV)",
+                    data=export_csv,
+                    file_name=f"Bang_Diem_{user['mssv']}.csv",
+                    mime="text/csv",
+                    width="stretch"
+                )
+            with act_c2:
+                record_options = {f"#{r[0]} - {r[1]} ({r[7]} điểm)": r[0] for r in records}
+                selected_to_del = st.selectbox("Chọn bản ghi muốn xóa", list(record_options.keys()), label_visibility="collapsed")
+                if st.button("🗑️ Xóa bản ghi đã chọn", width="stretch"):
+                    db.delete_record(record_options[selected_to_del])
+                    st.rerun()
+        else:
+            st.info("Chưa có dữ liệu điểm nào được lưu cho tài khoản này. Tính điểm trong tab Phân loại môn học để lưu lịch sử.")
+
+    # ==============================================================
+    # TAB 5: CỔNG TRỢ LÝ SINH VIÊN ICTU (iBot)
+    # ==============================================================
+    with tab5:
+        head_bot1, head_bot2 = st.columns([3.5, 1.5])
+        with head_bot1:
+            st.subheader("💬 Cổng Tư Vấn & Hỗ Trợ Sinh Viên ICTU")
+            st.caption("Kết nối trực tiếp với hệ thống hỗ trợ thông tin đào tạo của Nhà trường.")
+        with head_bot2:
+            st.write("")
+            st.link_button(
+                "↗️ BOT CHAT",
+                url="https://ibot.ictu.edu.vn/",
+                width="stretch"
             )
 
-    except Exception as e:
-        st.error("⚠️ Chưa tìm thấy file mô hình! Vui lòng chạy lệnh 'python main.py' trong Terminal trước.")
+        st.iframe("https://ibot.ictu.edu.vn/", height=650)
+
 
 # ==========================================
 # ĐIỀU HƯỚNG HIỂN THỊ CHÍNH

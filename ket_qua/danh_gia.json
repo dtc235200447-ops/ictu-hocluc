@@ -1,0 +1,330 @@
+{
+  "accuracy": 0.5460122699386503,
+  "f1_macro": 0.4819314510464953,
+  "confusion_matrix": [
+    [
+      34,
+      8,
+      6,
+      3
+    ],
+    [
+      9,
+      10,
+      5,
+      11
+    ],
+    [
+      5,
+      6,
+      6,
+      12
+    ],
+    [
+      1,
+      4,
+      4,
+      39
+    ]
+  ],
+  "class_metrics": [
+    {
+      "HocLuc": "Giỏi",
+      "Precision": 0.6938775510204082,
+      "Recall": 0.6666666666666666,
+      "F1": 0.68,
+      "So_mau": 51
+    },
+    {
+      "HocLuc": "Khá",
+      "Precision": 0.35714285714285715,
+      "Recall": 0.2857142857142857,
+      "F1": 0.31746031746031744,
+      "So_mau": 35
+    },
+    {
+      "HocLuc": "Trung bình",
+      "Precision": 0.2857142857142857,
+      "Recall": 0.20689655172413793,
+      "F1": 0.24,
+      "So_mau": 29
+    },
+    {
+      "HocLuc": "Yếu",
+      "Precision": 0.6,
+      "Recall": 0.8125,
+      "F1": 0.6902654867256637,
+      "So_mau": 48
+    }
+  ],
+  "confusions": [
+    {
+      "Thuc_te": "Trung bình",
+      "Du_doan": "Yếu",
+      "So_mau": 12
+    },
+    {
+      "Thuc_te": "Khá",
+      "Du_doan": "Yếu",
+      "So_mau": 11
+    },
+    {
+      "Thuc_te": "Khá",
+      "Du_doan": "Giỏi",
+      "So_mau": 9
+    },
+    {
+      "Thuc_te": "Giỏi",
+      "Du_doan": "Khá",
+      "So_mau": 8
+    },
+    {
+      "Thuc_te": "Giỏi",
+      "Du_doan": "Trung bình",
+      "So_mau": 6
+    },
+    {
+      "Thuc_te": "Trung bình",
+      "Du_doan": "Khá",
+      "So_mau": 6
+    },
+    {
+      "Thuc_te": "Khá",
+      "Du_doan": "Trung bình",
+      "So_mau": 5
+    },
+    {
+      "Thuc_te": "Trung bình",
+      "Du_doan": "Giỏi",
+      "So_mau": 5
+    },
+    {
+      "Thuc_te": "Yếu",
+      "Du_doan": "Khá",
+      "So_mau": 4
+    },
+    {
+      "Thuc_te": "Yếu",
+      "Du_doan": "Trung bình",
+      "So_mau": 4
+    },
+    {
+      "Thuc_te": "Giỏi",
+      "Du_doan": "Yếu",
+      "So_mau": 3
+    },
+    {
+      "Thuc_te": "Yếu",
+      "Du_doan": "Giỏi",
+      "So_mau": 1
+    }
+  ],
+  "feature_importance": [
+    {
+      "Dac_trung": "BaiTap",
+      "Giam_F1_macro": 0.14912017639151137,
+      "Do_lech_chuan": 0.027947580979402906
+    },
+    {
+      "Dac_trung": "KiemTra",
+      "Giam_F1_macro": 0.06921226913467708,
+      "Do_lech_chuan": 0.03203581477642407
+    },
+    {
+      "Dac_trung": "HoatDongLMS",
+      "Giam_F1_macro": 0.0009245969886057489,
+      "Do_lech_chuan": 0.015755724798401653
+    },
+    {
+      "Dac_trung": "ChuyenCan",
+      "Giam_F1_macro": -0.0071348963311161214,
+      "Do_lech_chuan": 0.018727366668314937
+    }
+  ],
+  "dataset": "oulad",
+  "seed": 42,
+  "cv_confusion_matrices": {
+    "KNN": [
+      [
+        168,
+        26,
+        6,
+        6
+      ],
+      [
+        76,
+        29,
+        18,
+        15
+      ],
+      [
+        34,
+        32,
+        10,
+        40
+      ],
+      [
+        13,
+        24,
+        20,
+        133
+      ]
+    ],
+    "SVM": [
+      [
+        162,
+        34,
+        3,
+        7
+      ],
+      [
+        63,
+        42,
+        13,
+        20
+      ],
+      [
+        32,
+        37,
+        3,
+        44
+      ],
+      [
+        9,
+        23,
+        9,
+        149
+      ]
+    ],
+    "Decision Tree": [
+      [
+        142,
+        34,
+        14,
+        16
+      ],
+      [
+        53,
+        46,
+        18,
+        21
+      ],
+      [
+        24,
+        41,
+        10,
+        41
+      ],
+      [
+        14,
+        17,
+        24,
+        135
+      ]
+    ],
+    "Random Forest": [
+      [
+        155,
+        32,
+        9,
+        10
+      ],
+      [
+        53,
+        45,
+        18,
+        22
+      ],
+      [
+        25,
+        35,
+        12,
+        44
+      ],
+      [
+        10,
+        21,
+        15,
+        144
+      ]
+    ],
+    "Naive Bayes": [
+      [
+        170,
+        26,
+        2,
+        8
+      ],
+      [
+        73,
+        36,
+        13,
+        16
+      ],
+      [
+        32,
+        36,
+        10,
+        38
+      ],
+      [
+        11,
+        27,
+        21,
+        131
+      ]
+    ]
+  },
+  "majority_baseline": {
+    "accuracy": 0.3128834355828221,
+    "f1_macro": 0.1191588785046729
+  },
+  "sample_count": 813,
+  "training_count": 650,
+  "test_count": 163,
+  "label_counts": {
+    "Giỏi": 257,
+    "Khá": 173,
+    "Trung bình": 145,
+    "Yếu": 238
+  },
+  "n_splits": 5,
+  "best_model": "Random Forest",
+  "comparison": [
+    {
+      "Model": "Random Forest",
+      "Accuracy_mean": 0.5476923076923077,
+      "Accuracy_std": 0.022505752058965805,
+      "F1_macro_mean": 0.4660156466717965,
+      "F1_macro_std": 0.03080732035010777
+    },
+    {
+      "Model": "Naive Bayes",
+      "Accuracy_mean": 0.5338461538461539,
+      "Accuracy_std": 0.03175348837007737,
+      "F1_macro_mean": 0.4435662925868403,
+      "F1_macro_std": 0.03652954819031584
+    },
+    {
+      "Model": "Decision Tree",
+      "Accuracy_mean": 0.5123076923076922,
+      "Accuracy_std": 0.03212402002741706,
+      "F1_macro_mean": 0.43825733888632,
+      "F1_macro_std": 0.033638385081053004
+    },
+    {
+      "Model": "SVM",
+      "Accuracy_mean": 0.5476923076923077,
+      "Accuracy_std": 0.03313947573621235,
+      "F1_macro_mean": 0.43764282973527113,
+      "F1_macro_std": 0.027020665968524264
+    },
+    {
+      "Model": "KNN",
+      "Accuracy_mean": 0.5230769230769231,
+      "Accuracy_std": 0.03405529787873637,
+      "F1_macro_mean": 0.4290682118325265,
+      "F1_macro_std": 0.03757726707154854
+    }
+  ]
+}
